@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Secure Vault</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+</head>
+<body>
+
+<h1>Secure Vault Dashboard</h1>
+
+<form id="vaultForm">
+    <label>Website</label><br>
+    <input type="text" id="website" required><br><br>
+
+    <label>Username</label><br>
+    <input type="text" id="username" required><br><br>
+
+    <label>Password</label><br>
+    <input type="password" id="vaultPassword" required><br><br>
+
+    <button type="submit">Save Password</button>
+</form>
+
+<hr>
+
+<h2>Saved Passwords</h2>
+<hr>
+
+<h2>File Encryption / Decryption</h2>
+
+<input type="file" id="fileInput"><br><br>
+
+<button type="button" onclick="encryptFile()">
+Encrypt File
+</button>
+
+<button type="button" onclick="decryptFile()">
+Decrypt File
+</button>
+
+<br><br>
+
+<a id="downloadLink" style="display:none;">
+Download File
+</a>
+
+<table border="1" id="passwordTable">
+    <tr>
+        <th>Website</th>
+        <th>Username</th>
+        <th>Password</th>
+    </tr>
+</table>
+<script>
+
+const secretKey = "SecureVault123";
+
+function encrypt(text) {
+    return CryptoJS.AES.encrypt(text, secretKey).toString();
+}
+
+function decrypt(text) {
+    return CryptoJS.AES.decrypt(text, secretKey).toString(CryptoJS.enc.Utf8);
+}
+document.getElementById("vaultForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const website = document.getElementById("website").value;
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("vaultPassword").value;
+
+    let passwords = JSON.parse(localStorage.getItem("passwords")) || [];
+
+    passwords.push({
+        website: website,
+        username: username,
+        password: encrypt(password)
+    });
+
+    localStorage.setItem("passwords", JSON.stringify(passwords));
+
+    loadPasswords();
+
+    document.getElementById("vaultForm").reset();
+});
+
+function loadPasswords() {
+    let passwords = JSON.parse(localStorage.getItem("passwords")) || [];
+    let table = document.getElementById("passwordTable");
+
+    table.innerHTML = `
+        <tr>
+            <th>Website</th>
+            <th>Username</th>
+            <th>Password</th>
+        </tr>
+    `;
+
+    passwords.forEach(function(item) {
+        table.innerHTML += `
+            <tr>
+                <td>${item.website}</td>
+                <td>${item.username}</td>
+                <td>${item.password}</td>
+            </tr>
+        `;
+    });
+}
+
+loadPasswords();
+function encryptFile() {
+    const file = document.getElementById("fileInput").files[0];
+
+    if (!file) {
+        alert("Please select a file");
+        return;
+    }
+
+    const secretKey = "mySecretKey123";
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        const encrypted = CryptoJS.AES.encrypt(
+            e.target.result,
+            secretKey
+        ).toString();
+
+        const blob = new Blob([encrypted], { type: "text/plain" });
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.getElementById("downloadLink");
+        link.href = url;
+        link.download = "encrypted.txt";
+        link.style.display = "inline";
+        link.innerText = "Download Encrypted File";
+    };
+
+    reader.readAsText(file);
+}
+
+function decryptFile() {
+    const file = document.getElementById("fileInput").files[0];
+
+    if (!file) {
+        alert("Please select a file");
+        return;
+    }
+
+    const secretKey = "mySecretKey123";
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        const decrypted = CryptoJS.AES.decrypt(
+            e.target.result,
+            secretKey
+        ).toString(CryptoJS.enc.Utf8);
+
+        const blob = new Blob([decrypted], { type: "text/plain" });
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.getElementById("downloadLink");
+        link.href = url;
+        link.download = "decrypted.txt";
+        link.style.display = "inline";
+        link.innerText = "Download Decrypted File";
+    };
+
+    reader.readAsText(file);
+}
+</script>
+</body>
+</html>
