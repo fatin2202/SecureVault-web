@@ -104,7 +104,7 @@ function loadPasswords() {
             <tr>
                 <td>${item.website}</td>
                 <td>${item.username}</td>
-                <td>${item.password}</td>
+                <td>${item.passwords}</td>
             </tr>
         `;
     });
@@ -120,59 +120,88 @@ function encryptFile() {
     }
 
     const secretKey = "mySecretKey123";
-
     const reader = new FileReader();
 
     reader.onload = function(e) {
+        const wordArray = CryptoJS.lib.WordArray.create(e.target.result);
+
         const encrypted = CryptoJS.AES.encrypt(
-            e.target.result,
+            wordArray,
             secretKey
         ).toString();
 
-        const blob = new Blob([encrypted], { type: "text/plain" });
+        const blob = new Blob([encrypted], {
+            type: "text/plain"
+        });
 
         const url = URL.createObjectURL(blob);
 
         const link = document.getElementById("downloadLink");
         link.href = url;
-        link.download = "encrypted.txt";
+        link.download = file.name + ".encrypted";
         link.style.display = "inline";
         link.innerText = "Download Encrypted File";
     };
 
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
 }
+
 
 function decryptFile() {
     const file = document.getElementById("fileInput").files[0];
 
     if (!file) {
-        alert("Please select a file");
+        alert("Please select an encrypted file");
         return;
     }
 
     const secretKey = "mySecretKey123";
-
     const reader = new FileReader();
 
     reader.onload = function(e) {
-        const decrypted = CryptoJS.AES.decrypt(
-            e.target.result,
-            secretKey
-        ).toString(CryptoJS.enc.Utf8);
+        try {
+            const decrypted = CryptoJS.AES.decrypt(
+                e.target.result,
+                secretKey
+            );
 
-        const blob = new Blob([decrypted], { type: "text/plain" });
+            const typedArray = convertWordArrayToUint8Array(decrypted);
 
-        const url = URL.createObjectURL(blob);
+            const blob = new Blob([typedArray]);
 
-        const link = document.getElementById("downloadLink");
-        link.href = url;
-        link.download = "decrypted.txt";
-        link.style.display = "inline";
-        link.innerText = "Download Decrypted File";
+            const url = URL.createObjectURL(blob);
+
+            const link = document.getElementById("downloadLink");
+            link.href = url;
+
+            let originalName = file.name.replace(".encrypted", "");
+            link.download = originalName;
+
+            link.style.display = "inline";
+            link.innerText = "Download Decrypted File";
+
+        } catch (error) {
+            alert("Decryption failed. Please select the correct encrypted file.");
+            console.error(error);
+        }
     };
 
     reader.readAsText(file);
+}
+
+
+function convertWordArrayToUint8Array(wordArray) {
+    const words = wordArray.words;
+    const sigBytes = wordArray.sigBytes;
+
+    const uint8Array = new Uint8Array(sigBytes);
+
+    for (let i = 0; i < sigBytes; i++) {
+        uint8Array[i] =
+            (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
+    }
+
+    return uint8Array;
 }
 </script>
 </body>
